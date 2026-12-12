@@ -198,6 +198,12 @@ const DiamondMatch = (() => {
     return plan;
   }
 
+  function defaultRunningAction(state, attacking, type) {
+    if (state.scheduledEvent === 'pickoff' && type === 'leadOff') return 'pickoff';
+    if (attacking) return 'returnBase';
+    return type === 'rundown' ? 'closeGap' : 'letPitch';
+  }
+
   function runningDecision(state, battingTeam) {
     const { base, phase } = state.running;
     const from = baseNames[base];
@@ -225,16 +231,18 @@ const DiamondMatch = (() => {
         : canSteal(state, base)
           ? (longDelivery(state) ? '投手投球动作偏慢。' : '投手投球动作快，捕手准备传球。') + next + '为空垒。'
           : '下一垒不可直接盗取，注意投手是否牵制。';
+    const labels = {
+      returnBase: inRundown ? '折返回' + from : '安全回' + from,
+      stealBase: '启动盗' + next, drawThrow: '拉大离垒，诱使投手牵制', breakNext: '冒险冲' + next,
+      pickoff: '投手牵制' + from, letPitch: state.pitchMode && controlsDelivery(state)
+        ? '结束盯防，回到投球选择' : '投球，让捕手留意跑者',
+      closeGap: '持球逼近跑者', throwEarly: '提前传向下一垒'
+    };
+    const fallback = defaultRunningAction(state, battingTeam, type);
     return {
       type, title: from + (inRundown ? '跑者陷入夹杀' : '跑者离垒'), base, description,
       assignments: hasAssignments ? assignments : undefined,
-      choices: decisionChoices(tactics, {
-        returnBase: inRundown ? '折返回' + from : '缩短离垒距离，安全回' + from,
-        stealBase: '启动盗' + next, drawThrow: '继续拉大离垒距离', breakNext: '冒险冲' + next,
-        pickoff: '投手牵制' + from, letPitch: state.pitchMode && controlsDelivery(state)
-          ? '结束盯防，回到投球选择' : '投球，让捕手留意跑者',
-        closeGap: '持球逼近跑者，缩短夹杀距离', throwEarly: '提前传向下一垒', auto: observe
-      }, assignments)
+      choices: decisionChoices(tactics, { ...labels, auto: '默认 · ' + labels[fallback] }, assignments)
     };
   }
 
@@ -1054,8 +1062,7 @@ const DiamondMatch = (() => {
       result = playSteal(state, decision, choice, assignment);
     } else if (!contact) {
       const isBattingTeam = batting(state) === state.team;
-      const defaultAction = state.scheduledEvent === 'pickoff' && decision.type === 'leadOff' ? 'pickoff'
-        : isBattingTeam ? 'returnBase' : decision.type === 'rundown' ? 'closeGap' : 'letPitch';
+      const defaultAction = defaultRunningAction(state, isBattingTeam, decision.type);
       const runnerAction = choice === 'receivePickoff' ? 'pickoff'
         : choice === 'holdRunner' ? 'letPitch' : choice === 'auto' || assignment ? defaultAction : choice;
       const returnToPitch = state.pitchMode && controlsDelivery(state) && runnerAction === 'letPitch';

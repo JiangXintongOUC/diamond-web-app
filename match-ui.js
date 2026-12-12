@@ -770,6 +770,7 @@
   };
 
   function actionLabel(action, label) {
+    if (action === 'auto' && label.startsWith('默认 · ')) return label;
     if (action === 'first' && !label.startsWith('传一垒')) return label;
     if (action === 'lead' && !label.includes('二垒')) return label;
     return shortActions[action] ?? label;
@@ -922,7 +923,8 @@
 
   function updateExecuteLabel() {
     const selection = new FormData(get('decision-form')).get('action');
-    get('execute').textContent = selection === 'auto' ? '观察本回合' : '执行战术';
+    const label = get('choices').querySelector('input:checked')?.getAttribute('aria-label') ?? '';
+    get('execute').textContent = selection === 'auto' && !label.startsWith('默认 · ') ? '观察本回合' : '执行战术';
   }
 
   function readyForDecision(state) {

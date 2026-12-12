@@ -257,6 +257,10 @@ const DiamondMatchNarration = (() => {
   };
 
   function choiceNote(state, decision, action) {
+    if (action === 'auto' && decision.choices.auto?.startsWith('默认 · ')) {
+      const label = decision.choices.auto.slice('默认 · '.length);
+      return ['执行默认动作：' + label + '。', '实际动作与判罚会显示在球场和结算中。'];
+    }
     const duty = decision.assignments?.[action];
     if (action === 'letPitch' && state.pitchMode && decision.choices.letPitch?.includes('回到投球选择')) {
       return ['结束这次盯防，跑者回原垒。', '接着选投球位置，当前球数保持。'];
