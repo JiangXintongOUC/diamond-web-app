@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DIAMOND · 全场战术推演</title>
+  <link rel="stylesheet" href="simulation.css">
+  <link rel="stylesheet" href="navigation.css">
+  <script src="match-field.js" defer></script>
+  <script src="field-arrows.js" defer></script>
+  <script src="out-calls.js" defer></script>
+  <script src="simulation-core.js" defer></script>
+  <script src="simulation.js" defer></script>
+  <link rel="stylesheet" href="practice-layout.css">
+  <script src="simulation-ui.js" defer></script>
+</head>
+<body>
+  <main>
+    <header class="section-header">
+      <a class="brand brand-link" href="home.html"><img class="brand-badge" src="diamond-badge.png" alt="" width="48" height="48"><strong>DIAMOND<span>棒球战术实验室</span></strong></a>
+      <nav class="mode-nav" aria-label="训练方式"><a href="quiz.html">规则题库</a><a href="simulation.html" aria-current="page">局面练习</a><a href="match.html">比赛模拟</a></nav>
+    </header>
+    <section id="practice-menu" class="intro">
+      <h1>局面练习</h1>
+      <section class="practice-presets" aria-labelledby="preset-title">
+        <h2 id="preset-title">预设局面</h2>
+        <a class="panel" href="match.html?mode=practice&amp;quick=double-play"><strong>6–4–3 双杀</strong><span>游击手 · 一出局 · 一垒有人</span></a>
+        <a class="panel" href="match.html?mode=practice&amp;quick=tag-up"><strong>高飞球后冲本垒</strong><span>三垒跑者 · 一出局 · 二、三垒有人</span></a>
+        <a class="panel" href="simulation.html?guided=1"><strong>跑垒与中继协同</strong><span>自选身份，在首次触球和中继传球时暂停决策。</span></a>
+      </section>
+      <a class="practice-entry" href="match.html?mode=practice">自选垒况、身份与事件</a>
+    </section>
+    <div id="guided-practice" hidden>
+    <section class="guided-toolbar" aria-label="练习设置">
+      <a href="simulation.html">返回预设</a>
+      <div class="role-controls">
+        <label for="role">本回合身份</label>
+        <select id="role">
+          <optgroup label="进攻">
+            <option value="R2">二垒跑者</option>
+            <option value="R3">三垒跑者</option>
+            <option value="B">打者</option>
+          </optgroup>
+          <optgroup label="守备">
+            <option value="P">投手</option>
+            <option value="C">捕手</option>
+            <option value="1B">一垒手</option>
+            <option value="2B">二垒手（中继守备员）</option>
+            <option value="3B">三垒手</option>
+            <option value="SS">游击手</option>
+            <option value="LF">左外野手</option>
+            <option value="CF">中外野手</option>
+            <option value="RF">右外野手</option>
+          </optgroup>
+        </select>
+        <button id="new-round" type="button" hidden>重选身份</button>
+      </div>
+    </section>
+    <div class="training">
+      <section class="panel field-panel" aria-label="比赛画面">
+        <div class="score" aria-label="比赛记分牌">
+          <div class="score-team"><span>客队</span><strong id="away-score">0</strong></div>
+          <div class="score-state">
+            <strong id="inning">第 2 局上半</strong>
+            <div class="base-map" id="base-map" role="img" aria-label="二、三垒有人">
+              <span data-base="third" data-occupied="true"><b>3</b></span>
+              <span data-base="second" data-occupied="true"><b>2</b></span>
+              <span data-base="first" data-occupied="false"><b>1</b></span>
+            </div>
+            <div class="outs">
+              <span class="out-lights" id="out-lights" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span><strong id="outs">1</strong> 出局</span>
+            </div>
+          </div>
+          <div class="score-team"><span>主队</span><strong id="home-score">2</strong></div>
+        </div>
+        <div class="score-context">
+          <span id="ball-state">活球</span>
+          <span id="bases">二、三垒有人</span>
+          <span>本回合 +<strong id="runs">0</strong></span>
+        </div>
+        <canvas id="field" width="720" height="540" aria-describedby="event-field">
+          球场动画。下方时间轴提供球员动作和判罚的文字记录。
+        </canvas>
+        <div class="caption"><span><i class="legend-you"></i>你</span><span><i class="legend-defense"></i>守备</span><span><i class="legend-offense"></i>进攻</span><span><i class="legend-ball"></i>球</span><span><i class="legend-route runner-route"></i>跑垒</span><span><i class="legend-route hit-route"></i>击球</span></div>
+        <div class="controls">
+          <button id="play" class="primary" type="button">播放</button>
+          <button id="step" type="button">下一事件</button>
+          <label for="speed">速度</label>
+          <select id="speed"><option value="1">1×</option><option value="0.5">0.5×</option><option value="0.25">0.25×</option></select>
+          <button id="open-guided-record" type="button">记录</button>
+        </div>
+        <div class="scrubber">
+          <label for="seek">时间轴</label>
+          <input id="seek" type="range" min="0" max="2300" step="1" value="0">
+          <output id="time" for="seek">0.00 秒</output>
+        </div>
+        <p id="event-field" aria-live="polite"></p>
+      </section>
+      <div class="side">
+        <section class="panel decision" aria-labelledby="decision-title">
+          <div class="guided-question">
+          <p id="stage" class="stage"></p>
+          <h2 id="decision-title"></h2>
+          <p id="decision-description" class="decision-description"></p>
+          <div id="choices"></div>
+          </div>
+          <button id="continue" class="primary" type="button" hidden>确认战术并继续</button>
+          <div class="controls" id="replay" hidden>
+            <button id="redo-relay" type="button">回到中继决策</button>
+            <button id="redo-touch" type="button">回到首次触球</button>
+          </div>
+        </section>
+      </div>
+    </div>
+    <dialog id="guided-record" class="timeline" aria-labelledby="timeline-title">
+      <form method="dialog"><button type="submit">返回练习</button></form>
+      <h2 id="timeline-title">回合记录</h2>
+      <ol id="events"></ol>
+      <h3>分支对比</h3>
+      <ul id="comparison"><li>完成推演后，回到决策点尝试另一种打法。</li></ul>
+    </dialog>
+    </div>
+  </main>
+</body>
+</html>

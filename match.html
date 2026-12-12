@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DIAMOND · 比赛模拟</title>
+  <link rel="stylesheet" href="simulation.css">
+  <link rel="stylesheet" href="navigation.css">
+  <link rel="stylesheet" href="match.css">
+  <script src="field-arrows.js" defer></script>
+  <script src="match-field.js" defer></script>
+  <script src="match-double-play.js" defer></script>
+  <script src="out-calls.js" defer></script>
+  <script src="simulation-core.js" defer></script>
+  <script src="match.js" defer></script>
+  <script src="match-narration.js" defer></script>
+  <script src="match-save.js" defer></script>
+  <script src="match-ui.js" defer></script>
+</head>
+<body class="match-page">
+  <main>
+    <header class="section-header">
+      <a class="brand brand-link" href="home.html" aria-label="DIAMOND 首页"><img class="brand-badge" src="diamond-badge.png" alt="" width="48" height="48"><strong>DIAMOND<span>棒球战术实验室</span></strong></a>
+      <nav class="mode-nav" aria-label="训练方式">
+        <a href="quiz.html">规则题库</a><a id="simulation-nav" href="simulation.html">局面练习</a>
+        <a id="match-nav" href="match.html" aria-current="page">比赛模拟</a>
+      </nav>
+    </header>
+    <section class="intro match-intro"><h1 id="page-title">比赛模拟</h1></section>
+    <p class="save-status" id="save-status" role="status" hidden></p>
+    <form class="panel setup" id="setup">
+      <h2 id="setup-title">选择球队与身份</h2>
+      <div class="setup-grid">
+        <label id="team-setting">你的球队<select id="team"><option value="away">客队</option><option value="home">主队</option></select></label>
+        <label>你的身份<select id="role" required><option value="">选择身份</option></select></label>
+        <label id="tempo-setting">比赛节奏<select id="tempo"><option value="full">常规节奏</option><option value="focus">只练我的决策</option></select></label>
+        <label id="practice-setting" hidden>选择垒况<select id="opening"><option value="first-base">仅一垒有人</option><option value="second-base">仅二垒有人</option><option value="third-base">仅三垒有人</option><option value="first-second">一、二垒有人</option><option value="first-third">一、三垒有人</option><option value="second-third">二、三垒有人</option><option value="loaded">满垒</option><option value="empty">空垒</option></select></label>
+      </div>
+      <fieldset id="fielding-setup" hidden>
+        <legend id="fielding-setup-label">仅一垒有人</legend>
+        <div class="setup-grid">
+          <label>出局数<select id="drill-outs"><option value="0">0 出局</option><option value="1">1 出局</option><option value="2">2 出局</option></select></label>
+          <label>坏球<select id="drill-balls"><option value="0">0 坏</option><option value="1">1 坏</option><option value="2">2 坏</option><option value="3">3 坏</option></select></label>
+          <label>好球<select id="drill-strikes"><option value="0">0 好</option><option value="1">1 好</option><option value="2">2 好</option></select></label>
+          <label>比赛事件<select id="drill-event"><option value="">按守备位置安排</option></select></label>
+        </div>
+      </fieldset>
+      <p id="setup-status" aria-live="polite"></p>
+      <button id="resume-match" type="button" hidden>继续比赛</button>
+      <button class="primary" id="start-play" type="submit">开始比赛</button>
+    </form>
+    <aside class="side-change" id="side-change" aria-live="polite" hidden>
+      <strong>攻防交换</strong><span id="side-change-text"></span>
+    </aside>
+    <div class="training" id="game" hidden>
+      <div class="match-scoreboard" aria-label="比赛记分牌">
+        <div class="score">
+          <div class="score-team"><span>客队</span><strong id="away-score">0</strong></div>
+          <div class="score-team"><span>主队</span><strong id="home-score">0</strong></div>
+          <strong id="inning"></strong>
+          <span id="pitch-count"></span>
+          <div class="outs"><span class="out-lights" id="out-lights" aria-hidden="true"><i></i><i></i><i></i></span><span><strong id="outs">0</strong> 出局</span></div>
+            <div class="base-map" id="base-map" role="img" aria-label="垒上无人">
+              <span data-base="third" data-bit="4"><b>3</b></span>
+              <span data-base="second" data-bit="2"><b>2</b></span>
+              <span data-base="first" data-bit="1"><b>1</b></span>
+            </div>
+        </div>
+        <div class="score-context"><span id="identity"></span><span class="player-status" id="player-status"></span><span id="batting"></span><span id="batting-order"></span></div>
+      </div>
+      <section class="panel field-panel" aria-label="比赛画面">
+        <div class="field-toolbar">
+          <span id="field-player"></span>
+          <a id="custom-practice" href="match.html?mode=practice" hidden>自选局面</a>
+          <a id="ground-variant" hidden></a>
+          <button type="button" id="change-situation">返回开赛设置</button>
+          <button class="mobile-match-control" type="button" id="open-match-details">记录与说明</button>
+        </div>
+        <canvas id="field" width="720" height="500" aria-describedby="field-player batting">战术场地</canvas>
+        <div class="field-playback"><span id="playback-phase"></span><button type="button" id="replay-preview">重看决策前动画</button></div>
+        <span class="out-call-announcement" id="out-call-announcement" role="status"></span>
+        <div class="caption"><span><i class="legend-you"></i>我的球员</span><span><i class="legend-route hit-route"></i>击球</span><span><i class="legend-route runner-route"></i>跑垒</span><span><i class="legend-route throw-route"></i>传球</span><span><i class="legend-route defense-route"></i>守备移动</span></div>
+        <ul id="field-rulings" class="field-rulings" aria-label="本球判罚" hidden></ul>
+      </section>
+      <div class="side">
+        <section class="panel decision" aria-labelledby="title">
+          <p class="stage" id="turn"></p>
+          <h2 id="title" tabindex="-1"></h2>
+          <p id="decision-signal" hidden></p>
+          <section class="decision-readout situation-readout" aria-labelledby="situation-label">
+            <h3 id="situation-label">局面描述</h3>
+            <p id="situation"></p>
+          </section>
+          <section class="decision-readout tactic-readout" aria-labelledby="tactic-label">
+            <h3 id="tactic-label">战术提示</h3>
+            <p id="description"></p>
+          </section>
+          <form id="decision-form">
+            <fieldset id="choices"><legend>本回合战术</legend></fieldset>
+            <div class="decision-actions">
+              <button type="submit" class="primary" id="execute">执行战术</button>
+              <p id="pitch-notice" role="status" hidden></p>
+            </div>
+          </form>
+          <div id="outcome" hidden>
+            <h3>战术执行结果</h3>
+            <p id="chosen"></p>
+            <ol id="outcome-steps"></ol>
+            <p id="result" role="status"></p>
+            <div class="next-context" id="next-context" hidden>
+              <h3 id="next-label">下一局面</h3><p id="next-state"></p><p id="next-event"></p>
+            </div>
+          </div>
+          <div id="result-actions" hidden>
+            <button id="replay-result" type="button" hidden>重看本球</button>
+            <button id="next" class="primary" type="button" hidden>下一回合</button>
+            <button id="retry-practice" class="primary" type="button" hidden>重练本局面</button>
+            <button id="watch-runner" type="button" hidden></button>
+          </div>
+        </section>
+        <section class="panel timeline">
+          <h2>比赛记录</h2>
+          <ol id="history"></ol>
+          <button id="restart" type="button">重新选队与身份</button>
+        </section>
+      </div>
+    </div>
+    <dialog id="match-details" aria-labelledby="match-details-title">
+      <form method="dialog"><button type="submit" aria-label="关闭记录与说明">关闭</button></form>
+      <h2 id="match-details-title">记录与说明</h2>
+      <div id="match-details-content"></div>
+    </dialog>
+    <dialog id="play-review" aria-labelledby="play-review-title">
+      <form method="dialog"><button type="submit">关闭</button></form>
+      <h2 id="play-review-title">同一局面换个战术</h2>
+      <p id="play-review-context"></p>
+      <label>换一种选择<select id="play-review-action"></select></label>
+      <div class="review-results">
+        <section><h3>原战术</h3><div id="review-original"></div></section>
+        <section><h3>新战术</h3><div id="review-alternate"></div></section>
+      </div>
+    </dialog>
+    <dialog id="pitch-review" aria-labelledby="pitch-review-title">
+      <form method="dialog"><button type="submit">关闭</button></form>
+      <h2 id="pitch-review-title">实际过板点</h2>
+      <div class="pitch-review-chart" aria-hidden="true"><span id="pitch-review-dot"></span></div>
+      <p id="pitch-review-call"></p>
+    </dialog>
+  </main>
+</body>
+</html>

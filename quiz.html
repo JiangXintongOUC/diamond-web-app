@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DIAMOND · 规则题库</title>
+  <link rel="stylesheet" href="simulation.css">
+  <link rel="stylesheet" href="navigation.css">
+  <link rel="stylesheet" href="practice-layout.css">
+  <script src="match-field.js" defer></script>
+  <script src="out-calls.js" defer></script>
+  <script src="quiz-animation.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body class="quiz-page">
+  <main>
+    <header class="section-header">
+      <a class="brand brand-link" href="home.html" aria-label="DIAMOND 首页"><img class="brand-badge" src="diamond-badge.png" alt="" width="48" height="48"><strong>DIAMOND</strong></a>
+      <nav class="mode-nav" aria-label="训练方式"><a href="quiz.html" aria-current="page">规则题库</a><a href="simulation.html">局面练习</a><a href="match.html">比赛模拟</a></nav>
+      <button type="button" id="open-settings">筛选与记录</button>
+    </header>
+    <div class="training quiz-training">
+      <section class="panel quiz-field">
+        <p id="state" aria-live="polite"></p>
+        <canvas id="field" width="720" height="500" aria-label="棒球场判罚示意"></canvas>
+      </section>
+      <section class="panel quiz-question" aria-labelledby="title">
+        <div class="quiz-scroll">
+          <p id="tag"></p>
+          <h1 id="title"></h1>
+          <p id="prompt"></p>
+          <div id="options" role="group" aria-label="答案"></div>
+          <p id="feedback" hidden role="status"></p>
+        </div>
+        <div class="quiz-actions">
+          <button type="button" id="replay-quiz" hidden>重看本球</button>
+          <button type="button" class="primary" id="submit" disabled>提交答案</button>
+          <button type="button" id="next">下一题</button>
+        </div>
+      </section>
+    </div>
+    <dialog id="quiz-settings" aria-labelledby="settings-title">
+      <form method="dialog"><button type="submit">返回答题</button></form>
+      <h2 id="settings-title">筛选与记录</h2>
+      <div class="quiz-filters">
+        <label>训练身份<select id="role"></select></label>
+        <label>出局数<select id="outs"><option value="*">全部</option><option>0</option><option>1</option><option>2</option></select></label>
+        <label>训练模式<select id="mode"><option value="normal">顺序训练</option><option value="random">随机训练</option><option value="review">错题复习</option></select></label>
+      </div>
+      <p>训练 <strong id="total">0</strong> 次 · 正确率 <strong id="rate">—</strong> · 待复习 <strong id="mistakes">0</strong></p>
+      <div id="profile"></div>
+      <button type="button" id="reset">清空记录</button>
+    </dialog>
+  </main>
+</body>
+</html>
