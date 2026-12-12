@@ -1,0 +1,186 @@
+/* The game board fills the usable viewport. Supplemental reading opens from the toolbar. */
+@media (min-height: 360px) {
+  .match-page:has(#game:not([hidden])) { overflow: hidden; }
+  .match-page main:has(#game:not([hidden])) {
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 0;
+    min-height: 0;
+  }
+  .match-page main:has(#game:not([hidden])) > :is(.save-status, .side-change) { display: none; }
+  .match-page #game {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: auto minmax(0, 1fr);
+    align-items: stretch;
+    padding-bottom: 9px;
+    gap: 9px;
+  }
+  .match-page .field-panel { display: flex; flex-direction: column; min-height: 0; }
+  .match-page #field { flex: 1 1 0; width: 100%; min-height: 0; object-fit: contain; }
+  .match-page .caption, .match-page .field-rulings, .match-page .timeline, .match-page .score-context,
+  .match-page .decision :is(.stage, .decision-readout, .quick-hint, legend, small),
+  .match-page #outcome > :not(#result, #ruling-replays, #practice-comparison) { display: none; }
+  .match-page .mobile-match-control { display: inline-block; }
+  .match-page .side { min-height: 0; display: block; }
+  .match-page .decision {
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow: hidden;
+    padding: 12px;
+  }
+  .match-page #decision-form:not([hidden]) { display: flex; flex-direction: column; gap: 5px; }
+  .match-page #choices {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    overflow: visible;
+  }
+  .match-page :is(.match-choice, .quick-choice) {
+    min-height: 44px;
+    height: auto;
+    margin: 0;
+    padding: 5px 7px;
+    font-size: .88rem;
+    line-height: 1.25;
+  }
+  .match-page .decision-actions { position: static; margin: 0; }
+  .match-page #outcome:not([hidden]) { display: grid; align-content: start; gap: 5px; margin: 0; padding: 0; border: 0; overflow: visible; }
+  .match-page #result-actions:not([hidden]) { margin-top: auto; position: static; }
+  .match-page .decision:has(#outcome:not([hidden])) h2 { display: none; }
+  .match-page #result { margin: 0; }
+  .choice-pages { display: flex; align-items: center; justify-content: center; gap: 7px; font-size: .8rem; }
+  .choice-pages button { min-height: 32px; padding: 3px 8px; }
+  .history-page { list-style: none; padding: 0; }
+  .history-page :is(strong,span) { display: block; }
+  .history-page button { margin: 5px 5px 0 0; }
+  #match-details-content h3 { margin: 0 0 5px; }
+  #match-details-content { font-size: .9rem; }
+  .quiz-page main, .guided-page main {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .quiz-training, .guided-page #guided-practice, .guided-page .training { flex: 1; min-height: 0; }
+  .quiz-training, .guided-page .training { align-items: stretch; }
+  .quiz-field, .guided-page .field-panel { display: flex; flex-direction: column; min-height: 0; }
+  .quiz-field canvas, .guided-page #field { flex: 1 1 0; min-height: 0; height: 100%; object-fit: contain; }
+  .guided-page #guided-practice { display: flex; flex-direction: column; }
+  .guided-page :is(.caption, #event-field, .score-context) { display: none; }
+  .guided-page .side { min-height: 0; }
+  .guided-page .decision { display: flex; flex-direction: column; min-height: 0; }
+  .guided-page #continue { margin-top: auto; }
+}
+
+@media (min-height: 360px) and (orientation: portrait) and (max-width: 780px) {
+  .training-home .mode-grid, .practice-hub .practice-presets { gap: 6px; }
+  .training-home .mode-card { padding: 11px; }
+  .practice-hub:not(.guided-page) .section-header, .training-home header,
+  .match-page main:has(#setup:not([hidden])) .section-header { padding-top: 6px; padding-bottom: 6px; }
+  .practice-hub:not(.guided-page) .practice-presets { grid-template-columns: repeat(2,minmax(0,1fr)); margin: 7px 0; }
+  .practice-hub:not(.guided-page) .practice-presets a { padding: 6px 8px; gap: 2px; font-size: .81rem; }
+  .practice-hub:not(.guided-page) .practice-presets a span { line-height: 1.25; font-size: .73rem; }
+  .practice-entry { margin: 4px 0 0; }
+  #practice-menu { padding: 8px 0; }
+  .match-page main:has(#setup:not([hidden])) .match-intro { padding: 8px 0; }
+  .match-page .setup-grid { grid-template-columns: repeat(2,minmax(0,1fr)); margin: 6px 0; gap: 5px; }
+  .match-page #fielding-setup { margin: 7px 0; }
+  .match-page #game { grid-template-rows: auto minmax(0,1fr) clamp(215px, 34dvh, 275px); gap: 0; padding-bottom: 0; }
+  .match-page #game:has(#choice-pages:not([hidden])) { grid-template-rows: auto minmax(0,1fr) clamp(236px, 39dvh, 295px); }
+  .match-page #game[data-phase="outcome"]:has(#ruling-replays:not([hidden]), #practice-comparison:not([hidden])) {
+    grid-template-rows: auto minmax(0,1fr) clamp(230px, 42dvh, 330px);
+  }
+  .match-page .decision { padding: 7px 9px; }
+  .match-page #result { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+  .guided-page #choices fieldset { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 3px; }
+}
+
+@media (min-height: 360px) and (orientation: landscape) and (max-height: 620px) {
+  :is(.quiz-page, .guided-page, .match-page) main { padding-inline: 7px; }
+  :is(.quiz-page, .guided-page, .match-page) .section-header { padding: 3px 7px; margin: 0; }
+  :is(.quiz-page, .guided-page, .match-page) .brand-badge { width: 34px; height: 34px; }
+  :is(.quiz-page, .guided-page, .match-page) .mode-nav { flex-basis: auto; }
+  .match-page main:has(#game:not([hidden])) .section-header { display: none; }
+  .match-page #game { grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); gap: 5px; }
+  .match-page #game .score { grid-template-columns: repeat(2, 1fr) 1.1fr 1fr 1fr .7fr; }
+  .match-page #game .score > * { grid-row: auto; grid-column: auto; padding-block: 2px; }
+  .match-page #game .score-team strong { font-size: 1.2rem; }
+  .match-page .decision h2 { font-size: 1rem; }
+  .quiz-training, .guided-page .training { grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); gap: 6px; padding-block: 4px; }
+  .quiz-question, .guided-page .decision { padding: 7px; }
+  .quiz-question #options { gap: 3px; }
+  .quiz-question #options button { padding: 4px 6px; }
+  .quiz-question h1, .guided-page .decision h2 { font-size: 1rem; }
+  .quiz-scroll p, .guided-page .decision p { font-size: .85rem; line-height: 1.25; }
+  .guided-page .score-team strong { font-size: 1.2rem; }
+  .guided-page .score { padding: 3px 0; }
+  .guided-page .scrubber { margin-top: 4px; }
+}
+
+@media (min-height: 360px) and (orientation: portrait) and (max-width: 780px) {
+  .practice-hub:not(.guided-page) main { padding-bottom: 4px; }
+}
+
+@media (min-height: 360px) and (orientation: landscape) and (max-height: 620px) {
+  .training-home header, .practice-hub:not(.guided-page) .section-header { padding: 4px 0; }
+  .training-home .mode-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; }
+  .training-home .mode-card { padding: 12px; }
+  .practice-hub:not(.guided-page) .section-header { flex-wrap: nowrap; }
+  .practice-hub:not(.guided-page) .mode-nav { flex-basis: auto; }
+  #practice-menu { padding: 6px 0; }
+  .practice-hub:not(.guided-page) .practice-presets { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 5px; margin: 5px 0; }
+  .practice-hub:not(.guided-page) .practice-presets a { padding: 6px 7px; gap: 2px; font-size: .82rem; }
+  .practice-hub:not(.guided-page) .practice-presets a span { line-height: 1.2; font-size: .73rem; }
+  .match-page main:has(#setup:not([hidden])) .match-intro { padding: 4px 0; }
+  .match-page .setup-grid { grid-template-columns: repeat(4,minmax(0,1fr)); margin: 4px 0; gap: 5px; }
+  .match-page #fielding-setup { margin: 5px 0; }
+}
+
+@media (min-height: 360px) and (max-width: 780px) {
+  .match-page main:has(#setup:not([hidden])) .section-header { flex-wrap: nowrap; gap: 5px; }
+  .match-page main:has(#setup:not([hidden])) .brand strong,
+  .match-page main:has(#setup:not([hidden])) .match-intro { display: none; }
+  .match-page main:has(#setup:not([hidden])) .mode-nav { flex: 1; gap: 4px; }
+  .match-page main:has(#setup:not([hidden])) .mode-nav a { font-size: .8rem; padding-inline: 3px; }
+  .match-page main:has(#setup:not([hidden])) { padding-bottom: 4px; }
+  .match-page #setup { margin: 6px 0; }
+  .match-page #setup button { margin-top: 5px; }
+}
+
+@media (min-height: 360px) and (orientation: landscape) and (max-height: 450px) {
+  .match-page #setup { padding: 6px 10px; margin-bottom: 0; }
+  .match-page #setup #fielding-setup { padding-top: 3px; }
+}
+
+@media (min-height: 360px) and (orientation: landscape) and (max-height: 620px) {
+  .guided-page .section-header { display: none; }
+  .guided-page .guided-toolbar { margin: 1px 0; }
+  .guided-page .field-panel { padding: 4px; }
+  .guided-page .score-state { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 3px; }
+  .guided-page .base-map { margin: 0; scale: .8; }
+  .guided-page .score-team span, .guided-page .score-state > strong { font-size: .72rem; }
+  .guided-page .controls { margin-top: 3px; gap: 4px; }
+  .guided-page .controls :is(button,select) { padding: 3px 6px; font-size: .78rem; }
+}
+
+@media (min-height: 360px) and (orientation: landscape) and (max-height: 620px) {
+  .match-page .decision { padding: 6px 8px; }
+  .match-page #result-actions > button { flex-basis: 29%; padding-inline: 5px; font-size: .76rem; }
+  .match-page #result { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  #ruling-replays button { min-height: 38px; padding: 3px 4px; font-size: .75rem; }
+}
+
+.match-page .field-toolbar button {
+  background: #244e3c;
+  border-color: #4b7563;
+  color: #fffaf0;
+}
+.match-page :is(#ruling-replays,#result-actions) button:focus-visible { outline-offset: -3px; }

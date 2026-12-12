@@ -16,6 +16,7 @@
   <script src="match-narration.js" defer></script>
   <script src="match-save.js" defer></script>
   <script src="match-ui.js" defer></script>
+  <link rel="stylesheet" href="screen-layout.css">
 </head>
 <body class="match-page">
   <main>
@@ -97,6 +98,11 @@
           </section>
           <form id="decision-form">
             <fieldset id="choices"><legend>本回合战术</legend></fieldset>
+            <div class="choice-pages" id="choice-pages" hidden aria-label="更多战术">
+              <button type="button" id="choices-prev" aria-label="上一页战术">←</button>
+              <span id="choices-page" aria-live="polite"></span>
+              <button type="button" id="choices-next" aria-label="下一页战术">→</button>
+            </div>
             <div class="decision-actions">
               <button type="submit" class="primary" id="execute">执行战术</button>
               <p id="pitch-notice" role="status" hidden></p>
@@ -132,6 +138,11 @@
       <form method="dialog"><button type="submit" aria-label="关闭记录与说明">关闭</button></form>
       <h2 id="match-details-title">记录与说明</h2>
       <div id="match-details-content"></div>
+      <div class="choice-pages" id="detail-pages" hidden aria-label="记录与说明分页">
+        <button type="button" id="details-prev">上一页</button>
+        <span id="details-page" aria-live="polite"></span>
+        <button type="button" id="details-next">下一页</button>
+      </div>
     </dialog>
     <dialog id="play-review" aria-labelledby="play-review-title">
       <form method="dialog"><button type="submit">关闭</button></form>

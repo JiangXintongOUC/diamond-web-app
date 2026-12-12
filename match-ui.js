@@ -789,6 +789,41 @@
     element.append(full, compact);
   }
 
+  const shortLandscape = matchMedia('(orientation: landscape) and (max-height: 520px)');
+  let choicePage = 0;
+  let detailPage = 0;
+  let detailSections = [];
+
+  function showChoicePage(index = 0) {
+    const choices = [...get('choices').querySelectorAll('.match-choice, .quick-choice')];
+    const size = shortLandscape.matches ? 2 : 4;
+    const last = Math.max(0, Math.ceil(choices.length / size) - 1);
+    choicePage = Math.max(0, Math.min(index, last));
+    for (const [position, item] of choices.entries()) item.hidden = Math.floor(position / size) !== choicePage;
+    const selected = get('choices').querySelector('input:checked');
+    get('choice-pages').hidden = last === 0;
+    get('choices-page').textContent = (choicePage + 1) + ' / ' + (last + 1) +
+      (selected?.closest('label').hidden ? ' · 已选其他页战术' : '');
+    get('choices-prev').disabled = choicePage === 0;
+    get('choices-next').disabled = choicePage === last;
+  }
+
+  get('choices-prev').onclick = () => showChoicePage(choicePage - 1);
+  get('choices-next').onclick = () => showChoicePage(choicePage + 1);
+  shortLandscape.addEventListener('change', () => showChoicePage());
+
+  function showDetailPage(index) {
+    detailPage = Math.max(0, Math.min(index, detailSections.length - 1));
+    get('match-details-content').replaceChildren(...(detailSections[detailPage] ?? []));
+    get('detail-pages').hidden = detailSections.length < 2;
+    get('details-page').textContent = (detailPage + 1) + ' / ' + detailSections.length;
+    get('details-prev').disabled = detailPage === 0;
+    get('details-next').disabled = detailPage === detailSections.length - 1;
+  }
+
+  get('details-prev').onclick = () => showDetailPage(detailPage - 1);
+  get('details-next').onclick = () => showDetailPage(detailPage + 1);
+
   function showDecision(animatePreview = true) {
     announceOuts([]);
     let skipped = 0;
@@ -861,6 +896,7 @@
       row.append(radio, title, note);
       fieldset.append(row);
     });
+    showChoicePage();
     updateExecuteLabel();
     get('decision-form').hidden = false;
     get('outcome').hidden = true;
@@ -1035,7 +1071,7 @@
     get('result-actions').hidden = get('replay-result').hidden && get('next').hidden && get('retry-practice').hidden;
     get('replay-result').disabled = false;
     showPracticeReview(calls);
-    if (quickPlay && practiceDone && !compactMatch.matches) get('retry-practice').scrollIntoView({ block: 'nearest' });
+
   }
 
   function hasResultAnimation(result) {
@@ -1244,35 +1280,35 @@
   }
 
   get('open-match-details').onclick = () => {
-    const content = get('match-details-content');
-    const detail = document.createElement('p');
     const selected = get('choices').querySelector('input:checked');
     const choiceDetail = selected && get('choice-note-' + selected.value)?.textContent;
-    detail.textContent = [get('situation').textContent, get('description').textContent, choiceDetail]
-      .filter(Boolean).join(' ');
-    content.replaceChildren(detail);
-    if (get('save-status').dataset.error === 'true') {
-      const warning = document.createElement('p');
-      warning.textContent = get('save-status').textContent;
-      content.prepend(warning);
-    }
+    const sections = [];
+    const add = (title, items) => {
+      const heading = document.createElement('h3');
+      heading.textContent = title;
+      sections.push([heading, ...items.filter(Boolean).map(text => {
+        const paragraph = document.createElement('p');
+        paragraph.textContent = text;
+        return paragraph;
+      })]);
+    };
+    add('局面与战术提示', [get('situation').textContent, get('description').textContent, choiceDetail,
+      get('save-status').dataset.error === 'true' ? get('save-status').textContent : '']);
     if (!get('outcome').hidden) {
-      const result = document.createElement('p');
-      result.textContent = get('result').textContent;
-      content.append(result);
-      if (!get('outcome-steps').hidden) {
-        const steps = get('outcome-steps').cloneNode(true);
-        steps.removeAttribute('id');
-        content.append(steps);
-      }
+      add('本球结算', [get('result').textContent]);
+      const steps = [...get('outcome-steps').children];
+      for (let i = 0; i < steps.length; i += 3) add('动作与判罚', steps.slice(i, i + 3).map(step => step.textContent));
     }
-    if (get('history').children.length) {
+    for (const row of get('history').children) {
       const title = document.createElement('h3');
       title.textContent = '比赛记录';
-      const records = get('history').cloneNode(true);
-      records.removeAttribute('id');
-      content.append(title, records);
+      const list = document.createElement('ol');
+      list.className = 'history-page';
+      list.append(row.cloneNode(true));
+      sections.push([title, list]);
     }
+    detailSections = sections;
+    showDetailPage(0);
     get('match-details').showModal();
     queuePitchAdvance();
   };
@@ -1333,7 +1369,10 @@
     const action = quickPlay ? event.submitter?.value : new FormData(event.currentTarget).get('action');
     executeDecision(action);
   };
-  get('decision-form').onchange = updateExecuteLabel;
+  get('decision-form').onchange = () => {
+    showChoicePage(choicePage);
+    updateExecuteLabel();
+  };
   get('replay-preview').onclick = playPreview;
   get('replay-result').onclick = () => {
     if (frame !== null || !outcome || get('game').dataset.phase !== 'outcome' || !hasResultAnimation(outcome.result)) return;
