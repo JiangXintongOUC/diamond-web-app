@@ -6,9 +6,14 @@
   const practicing = params.get('mode') === 'practice';
   const quickPlays = new Map([
     ['double-play', { title: '要不要争取双杀？', opening: 'first-base', role: 'SS', event: 'groundLeft' }],
+    ['loaded-double', { title: '满垒时要不要转传一垒？', opening: 'loaded', role: 'C', event: 'loadedDouble' }],
+    ['paired-steal', { title: '双盗垒时捕手传哪里？', opening: 'first-third', role: 'C', event: 'pairedSteal' }],
+    ['retouch', { title: '接杀后要不要传二垒申诉？', opening: 'second-base', role: 'LF', event: 'retouchSecond' }],
     ['tag-up', { title: '这球要不要冲本垒？', opening: 'second-third', role: 'R3', event: 'coordinatedHome' }]
   ]);
   const quickPlay = practicing ? quickPlays.get(params.get('quick')) : undefined;
+  const doublePractice = quickPlay && params.get('quick') === 'double-play';
+  let originalPracticeResult;
   const ctx = get('field').getContext('2d');
   const basePoints = [[360, 443], [501, 308], [360, 173], [219, 308]];
   const runnerPoints = [[385, 438], [474, 330], [343, 189], [238, 329]];
@@ -372,18 +377,20 @@
     if (player) DiamondMatchField.playerMarker(ctx, player);
   }
 
-  function drawDoublePlay(state, progress, executing, visibleBases = state.bases, moves = {}, calls = []) {
+  function drawDoublePlay(state, progress, executing, visibleBases = state.bases, moves = {}, calls = [], focused = false) {
     const slow = state.groundVariant === 'slow';
     const geometry = slow ? { ...doublePlayGeometry, slow, pickup: fieldingPoint('SS', 'ground', 'slow') } : doublePlayGeometry;
     const { players, ball, outs, safeAtFirst, label, finished } = DiamondDoublePlay.sample(geometry, progress, executing);
     const { home, first, second, pickup } = geometry;
     DiamondMatchField.field(ctx, basePoints, visibleBases, positions.P);
-    drawRoute([home, pickup], 'hit');
-    if (executing && (ball.from || outs)) drawRoute([pickup, second], 'throw');
-    if (executing && (ball.from === '2B' || finished)) drawRoute([second, first], 'throw');
-    for (const runner of players.filter(player => player.runner)) {
-      const start = runner.id === 'B' ? runnerPoints[0] : first;
-      if (progress > .15) drawRoute([start, runner.point], 'runner');
+    if (!focused) {
+      drawRoute([home, pickup], 'hit');
+      if (executing && (ball.from || outs)) drawRoute([pickup, second], 'throw');
+      if (executing && (ball.from === '2B' || finished)) drawRoute([second, first], 'throw');
+      for (const runner of players.filter(player => player.runner)) {
+        const start = runner.id === 'B' ? runnerPoints[0] : first;
+        if (progress > .15) drawRoute([start, runner.point], 'runner');
+      }
     }
     for (const [id, point] of Object.entries(positions)) {
       if (!players.some(player => player.id === id)) players.push({ id, point, pose: id === 'C' ? 'catch' : 'ready', phase: 0 });
@@ -396,7 +403,19 @@
     }
     const active = fieldPlayerRole(state);
     players.sort((a, b) => a.point[1] - b.point[1]);
-    for (const player of players) DiamondMatchField.player(ctx, player.point, { ...player, selected: player.id === active });
+    for (const player of players) {
+      const highlighted = doublePractice && !executing && progress > .8 && ['SS', '2B', 'R1'].includes(player.id);
+      DiamondMatchField.player(ctx, player.point, { ...player, selected: player.id === active || highlighted });
+      if (highlighted && player.id !== active) {
+        const [x, y] = DiamondMatchField.project(player.point);
+        ctx.save();
+        ctx.font = 'bold 16px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fff0b5';
+        ctx.fillText(player.id === '2B' ? '二垒手' : '前位跑者', x, y - 42);
+        ctx.restore();
+      }
+    }
     const bodyPoint = (actors, id, hand) => DiamondMatchField.bodyPoint(actors.find(player => player.id === id), hand);
     if (ball.point) DiamondMatchField.ball(ctx, ball.point, ball.height);
     else if (ball.owner) {
@@ -413,7 +432,7 @@
       const height = ball.height * Math.sin(Math.PI * ball.amount);
       DiamondMatchField.ballAt(ctx, [x, y - height], height);
     }
-    if (safeAtFirst) DiamondOutCalls.draw(ctx, DiamondMatchField.project(first), '安全上垒', { safe: true });
+    if (safeAtFirst && !focused) DiamondOutCalls.draw(ctx, DiamondMatchField.project(first), '安全上垒', { safe: true });
     if (!executing && progress > .96) {
       DiamondOutCalls.draw(ctx, DiamondMatchField.project(second), slow ? '补位中' : '已到位', { safe: true });
     }
@@ -875,6 +894,63 @@
     return decision.type === 'fieldSetup' && !decision.choices.pitchZone ? match.play(state, 'revealContact').next : state;
   }
 
+  function showPracticeReview(calls) {
+    const rulings = get('ruling-replays');
+    const comparison = get('practice-comparison');
+    const useClips = Boolean(doublePractice && outcome.result.transfers);
+    rulings.hidden = !useClips;
+    rulings.replaceChildren();
+    if (useClips) {
+      const clips = calls.map(call => ({ ...call, title: (call.base === 1 ? '一垒打者出局' : '二垒封杀') }));
+      if (outcome.result.lateDoublePlay) clips.push({ base: 1, time: DiamondDoublePlay.safeAtFirst, title: '一垒安全' });
+      for (const clip of clips) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = clip.title + ' · 慢放';
+        button.onclick = () => playRulingClip(clip, calls);
+        rulings.append(button);
+      }
+    }
+    get('compare-first').hidden = !useClips || Boolean(originalPracticeResult);
+    comparison.hidden = !originalPracticeResult;
+    comparison.replaceChildren();
+    if (!originalPracticeResult) return;
+    for (const [title, played] of [['原战术 · 尝试双杀', originalPracticeResult], ['改传一垒', outcome]]) {
+      const card = document.createElement('article');
+      const heading = document.createElement('h4');
+      heading.textContent = title;
+      const summary = document.createElement('p');
+      const route = played.result.throwers?.map(position => match.roles[position]).join(' → ');
+      summary.textContent = '取得 ' + played.result.outs + ' 个出局 · ' + occupiedText(played.state) + '。' + (route ? ' 球路 ' + route + '。' : '');
+      card.append(heading, summary);
+      comparison.append(card);
+    }
+  }
+
+  function playRulingClip(clip, calls) {
+    if (frame !== null || get('game').dataset.phase !== 'outcome') return;
+    const { result } = outcome;
+    const [x, y] = DiamondMatchField.project(basePoints[clip.base]);
+    const start = Math.max(0, clip.time - .17);
+    const end = Math.min(1, clip.time + .14);
+    get('game').dataset.phase = 'executing';
+    get('playback-phase').textContent = clip.title + ' · 局部慢放';
+    animate(2250, progress => {
+      const q = start + (end - start) * progress;
+      ctx.save();
+      ctx.translate(ctx.canvas.width / 2, ctx.canvas.height * .62);
+      ctx.scale(2, 2);
+      ctx.translate(-x, -y);
+      drawDoublePlay(current, q, true, current.bases, result.moves, [], true);
+      ctx.restore();
+      const visible = calls.filter(call => q >= call.time);
+      const ruling = q >= clip.time ? clip.title : '观察脚与球的先后';
+      DiamondOutCalls.draw(ctx, [ctx.canvas.width / 2, ctx.canvas.height * .74], ruling, { safe: clip.title.includes('安全') });
+      scoreboard({ ...current, outs: current.outs + visible.length });
+      announceOuts(visible);
+    }, showOutcome);
+  }
+
   function showOutcome() {
     frame = null;
     const { state, next, result, action, halfEnded, gameEnded } = outcome;
@@ -958,6 +1034,7 @@
     get('replay-result').hidden = !hasResultAnimation(result);
     get('result-actions').hidden = get('replay-result').hidden && get('next').hidden && get('retry-practice').hidden;
     get('replay-result').disabled = false;
+    showPracticeReview(calls);
     if (quickPlay && practiceDone && !compactMatch.matches) get('retry-practice').scrollIntoView({ block: 'nearest' });
   }
 
@@ -1202,6 +1279,7 @@
 
   function begin() {
     current = readyForDecision(selectedMatch());
+    originalPracticeResult = undefined;
     outcome = undefined;
     previousHalf = undefined;
     openGame();
@@ -1263,6 +1341,12 @@
     get('watch-runner').disabled = true;
     get('retry-practice').disabled = true;
     playResult();
+  };
+  get('compare-first').onclick = () => {
+    if (!doublePractice || frame !== null || !outcome?.result.transfers) return;
+    originalPracticeResult = outcome;
+    outcome = undefined;
+    executeDecision('first');
   };
   function advanceOutcome(continueObserving = false) {
     cancelPitchAdvance();

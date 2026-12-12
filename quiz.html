@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="practice-layout.css">
   <script src="match-field.js" defer></script>
   <script src="out-calls.js" defer></script>
+  <script src="match-double-play.js" defer></script>
   <script src="quiz-animation.js" defer></script>
   <script src="app.js" defer></script>
 </head>
@@ -33,6 +34,7 @@
           <p id="feedback" hidden role="status"></p>
         </div>
         <div class="quiz-actions">
+          <button type="button" id="view-question" hidden>播放题目</button>
           <button type="button" id="replay-quiz" hidden>重看本球</button>
           <button type="button" class="primary" id="submit" disabled>提交答案</button>
           <button type="button" id="next">下一题</button>
@@ -45,6 +47,7 @@
       <div class="quiz-filters">
         <label>训练身份<select id="role"></select></label>
         <label>出局数<select id="outs"><option value="*">全部</option><option>0</option><option>1</option><option>2</option></select></label>
+        <label>题型<select id="question-type"><option value="all">全部题型</option><option value="replay">看回放判罚</option><option value="contrast">单条件对照</option></select></label>
         <label>训练模式<select id="mode"><option value="normal">顺序训练</option><option value="random">随机训练</option><option value="review">错题复习</option></select></label>
       </div>
       <p>训练 <strong id="total">0</strong> 次 · 正确率 <strong id="rate">—</strong> · 待复习 <strong id="mistakes">0</strong></p>

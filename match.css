@@ -230,7 +230,7 @@
   }
   .match-page .score-context, .match-page .caption, .match-page .timeline,
   .match-page .decision :is(.stage, .decision-readout, .quick-hint, legend, small),
-  .match-page #outcome > :not(#result), .full-action-label { display: none; }
+  .match-page #outcome > :not(#result, #ruling-replays, #practice-comparison), .full-action-label { display: none; }
   .match-page .short-action-label { display: inline; }
   .match-page .field-panel {
     display: grid;
@@ -296,4 +296,19 @@
   .match-page #game[data-phase="executing"] :is(#decision-form, #outcome, #result-actions),
   .match-page #game[data-phase="routine"] #choices { display: none; }
   .match-page #game[data-phase="executing"] .decision { justify-content: center; text-align: center; }
+}
+
+#ruling-replays { display: flex; gap: 5px; flex-wrap: wrap; }
+#ruling-replays button { min-height: 44px; font-size: .83rem; }
+#practice-comparison { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#practice-comparison article { padding: 6px; border: 1px solid var(--line); border-radius: 6px; font-size: .8rem; }
+#practice-comparison h4 { margin: 0; }
+@media (max-width: 780px) and (orientation: portrait) {
+  .match-page #game[data-phase="outcome"]:has(#ruling-replays:not([hidden]), #practice-comparison:not([hidden])) {
+    grid-template-rows: auto minmax(0, 1fr) clamp(230px, 42dvh, 340px);
+  }
+  .match-page #outcome { flex: 1 1 auto; min-height: 0; overflow: auto; }
+  #ruling-replays button { flex: 1; white-space: nowrap; }
+  .match-page #result-actions { flex: none; }
+  .match-page #result-actions > button { flex-basis: 28%; font-size: .78rem; }
 }

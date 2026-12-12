@@ -144,6 +144,30 @@ const DiamondQuizAnimation = (() => {
     return scene.outs + outs.length;
   }
 
-  return { setup, draw };
+  function drawReplay(ctx, slow, progress, reveal) {
+    const field = DiamondMatchField;
+    const bases = bags.map(id => points[id]);
+    const geometry = { home: points.home, first: points.first, second: points.second, batter: points.B,
+      fielders: points, pickup: [304, 253], slow };
+    const shot = DiamondDoublePlay.sample(geometry, progress, true);
+    field.field(ctx, bases, 0, points.P);
+    for (const actor of shot.players.sort((a, b) => a.point[1] - b.point[1])) field.player(ctx, actor.point, actor);
+    const hand = (frame, id, grip) => field.bodyPoint(frame.players.find(player => player.id === id), grip);
+    const { ball } = shot;
+    const keyframe = q => DiamondDoublePlay.sample(geometry, q, true);
+    if (ball.owner) field.ballAt(ctx, mix(hand(shot, ball.owner, 'glove'), hand(shot, ball.owner, 'hand'), ball.transfer ?? 0));
+    else {
+      const start = hand(keyframe(ball.release), ball.from, 'hand');
+      const end = hand(keyframe(ball.arrival), ball.to, 'glove');
+      const [x, y] = mix(start, end, ball.amount);
+      field.ballAt(ctx, [x, y - ball.height * Math.sin(Math.PI * ball.amount)]);
+    }
+    if (reveal && shot.outs) DiamondOutCalls.draw(ctx, field.project(points.second), '封杀 · 第 2 出局');
+    if (reveal && shot.outs === 2) DiamondOutCalls.draw(ctx, field.project(points.first), '打者出局 · 第 3 出局');
+    if (reveal && shot.safeAtFirst) DiamondOutCalls.draw(ctx, field.project(points.first), '安全上垒', { safe: true });
+    return reveal ? 1 + shot.outs : 1;
+  }
+
+  return { setup, draw, drawReplay };
 })();
 if (typeof module !== 'undefined') module.exports = DiamondQuizAnimation;

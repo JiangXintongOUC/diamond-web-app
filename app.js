@@ -27,6 +27,16 @@ const Q=[
 [4,2,5,'第三出局与得分','你在二垒触杀主动盗垒跑者前，三垒跑者已经合法触本垒。',['得分有效','第三出局必然取消得分','必须重赛'],0,'普通非封杀第三出局是时间判定；题设无其他取消得分例外。',[170,65]],
 [11,1,2,'接杀后回垒','你离开二垒，外野高飞球被接杀，尚未合法再触垒。',['直接冲三垒','先返回二垒再判断进垒','自动出局'],1,'接杀后需合法再触原垒；未再触垒可能被申诉出局。',[170,35]]];
 
+Q.push(
+  [6,1,1,'看回放判罚 · 正面地滚球','一出局。观察二垒踩垒和一垒接球，守备拿到几个出局？',
+    ['仅二垒封杀','完成双杀','没有出局'],1,'二垒手先踩垒封杀，转传后，一垒手在打者踩垒前接稳，完成双杀。',null,null,'replay'],
+  [6,1,1,'看回放判罚 · 慢滚地球','一出局。观察一垒的脚和球谁先到，再判断打者是否安全。',
+    ['打者出局，完成双杀','打者安全，仅二垒封杀','两名跑者都安全'],1,'打者先踩一垒，随后才接到转传。二垒封杀有效，本球只取得一个出局。',null,null,'slow'],
+  [6,1,1,'单条件对照 · 只改来球速度','两球都一出局、一垒有人，守备同样传二垒再传一垒。只把同一球路的正面地滚球放慢，判罚怎样变化？',
+    ['两球都是双杀','慢滚只封杀二垒','慢滚改判一垒出局'],1,
+    '慢滚让接球和转传变晚。二垒还来得及封杀，一垒则由打者先踩垒。',null,null,'contrast']
+);
+
 const byId = id => document.getElementById(id);
 const ctx = byId('field').getContext('2d');
 let history = [];
@@ -62,17 +72,36 @@ function save() {
   try { localStorage.setItem('diamond-v1', JSON.stringify(history)); } catch {}
 }
 
-function draw(progress) {
-  const outs = DiamondQuizAnimation.draw(ctx, scene, progress);
+function draw(progress, slow = Q[current][10] === 'slow', side = '') {
+  const question = Q[current];
+  const outs = question[10] ? DiamondQuizAnimation.drawReplay(ctx, slow, progress, answered)
+    : DiamondQuizAnimation.draw(ctx, scene, progress);
   const occupied = ['一垒', '二垒', '三垒'].filter((_, i) => scene.bases & (1 << i));
   // During an illustration, keep the setup occupancy separate from the adjudicated out count.
-  const text = progress === 1 && Q[current][9] ? Q[current][9]
+  const text = question[10] && !answered ? (side ? side + ' · ' : '') + '一出局 · 一垒有人'
+    : progress === 1 && question[9] ? question[9]
     : outs + ' 出局 · ' + (progress === 0 ? occupied.length ? occupied.join('、') + '有人' : '空垒' : '判罚示意');
   if (byId('state').textContent !== text) byId('state').textContent = text;
 }
 
 function animate() {
   cancelAnimationFrame(frame);
+  const type = Q[current][10];
+  if (type) {
+    const start = performance.now();
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const duration = reduced ? 850 : 2320;
+    const total = type === 'contrast' ? duration * 2 : duration;
+    const tick = stamp => {
+      const elapsed = Math.min(total, stamp - start);
+      const slow = type === 'slow' || (type === 'contrast' && elapsed >= duration);
+      const progress = reduced ? 1 : Math.min(1, (elapsed - (type === 'contrast' && slow ? duration : 0)) / (duration - 320));
+      draw(progress, slow, type === 'contrast' ? slow ? '慢滚球' : '正面球' : '');
+      if (elapsed < total) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return;
+  }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
     draw(1);
     return;
@@ -92,10 +121,12 @@ function next(reset = false) {
   const role = Number(byId('role').value);
   const outs = byId('outs').value;
   const mode = byId('mode').value;
+  const type = byId('question-type').value;
   const wrong = wrongIds();
   const choices = Q.map((_, index) => index).filter(index =>
     (!role || Q[index][0] === role) && (outs === '*' || Q[index][1] === Number(outs)) &&
-    (mode !== 'review' || wrong.includes(index)));
+    (mode !== 'review' || wrong.includes(index)) &&
+    (type === 'all' || (type === 'contrast' ? Q[index][10] === 'contrast' : ['replay', 'slow'].includes(Q[index][10]))));
   current = choices.length ? choices[mode === 'random' ? Math.floor(Math.random() * choices.length)
     : reset ? 0 : (choices.indexOf(current) + 1) % choices.length] : -1;
   selected = -1;
@@ -109,6 +140,8 @@ function next(reset = false) {
   byId('submit').disabled = true;
   byId('next').disabled = !question;
   byId('replay-quiz').hidden = true;
+  byId('view-question').hidden = !question?.[10];
+  byId('view-question').textContent = question?.[10] === 'contrast' ? '播放两球' : '播放题目';
   byId('title').textContent = question?.[3] ?? '暂无匹配题目';
   byId('prompt').textContent = question?.[4] ?? '调整筛选条件或训练模式。';
   byId('tag').textContent = question ? roles[question[0]] + ' · ' + (choices.indexOf(current) + 1) + '/' + choices.length : '';
@@ -117,7 +150,7 @@ function next(reset = false) {
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     return;
   }
-  scene = DiamondQuizAnimation.setup(question);
+  scene = question[10] ? { bases: question[2] } : DiamondQuizAnimation.setup(question);
   draw(0);
   question[5].forEach((label, index) => {
     const button = document.createElement('button');
@@ -149,14 +182,16 @@ byId('submit').onclick = () => {
   byId('feedback').hidden = false;
   const correct = ok ? '判断正确。' : '正确选择是「' + question[5][question[6]] + '」。';
   byId('feedback').textContent = correct + question[7];
+  byId('view-question').hidden = true;
   byId('replay-quiz').hidden = false;
   byId('replay-quiz').focus({ preventScroll: true });
   animate();
 };
+byId('view-question').onclick = animate;
 byId('replay-quiz').onclick = animate;
 byId('next').onclick = () => next();
 byId('open-settings').onclick = () => byId('quiz-settings').showModal();
-for (const id of ['role', 'outs', 'mode']) byId(id).onchange = () => next(true);
+for (const id of ['role', 'outs', 'mode', 'question-type']) byId(id).onchange = () => next(true);
 byId('reset').onclick = () => {
   if (!confirm('清空本设备全部训练记录？')) return;
   history = [];
