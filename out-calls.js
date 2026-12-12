@@ -37,6 +37,32 @@ const DiamondOutCalls = (() => {
     });
   }
 
+  function runnerOut(result, calls, id) {
+    return calls.find(call => {
+      if (call.kind === 'force') return call.base === 1 ? id === 'B' : Number(id) === (call.base === 0 ? 3 : call.base - 1);
+      if (['batter-before-first', 'catch', 'infield-fly', 'strikeout', 'abandonment'].includes(call.kind)) return id === 'B';
+      if (call.kind !== 'tag' && call.kind !== 'retouch-appeal') return false;
+      if (result.retiredRunner != null) return String(result.retiredRunner) === id;
+      const targets = Object.entries(result.moves ?? {}).filter(([, destination]) => destination === call.base);
+      return targets.length === 1 && targets[0][0] === id;
+    });
+  }
+
+  function runnerProgress(result, calls, id, progress, distance, segments, lastLeg = Infinity) {
+    const call = runnerOut(result, calls, id);
+    if (!call || result.overrunSecond && id === '1' && call.kind === 'tag') return distance;
+    const remaining = 1 - Math.min(1, Math.max(.2, 24 / lastLeg)) / segments;
+    const elapsed = Math.min(1, progress / Math.max(.01, call.time));
+    return Math.min(distance, remaining * elapsed);
+  }
+
+  function receiveTime(calls, target, holder) {
+    return calls.findLast(call =>
+      (call.kind === 'catch' && target == null && call.position === holder) ||
+      (Number.isInteger(target) && call.base === target && ['force', 'tag', 'batter-before-first', 'retouch-appeal'].includes(call.kind))
+    )?.time ?? 1;
+  }
+
   function draw(ctx, [x, y], text, { safe = false, offset = 0 } = {}) {
     ctx.save();
     ctx.font = 'bold 19px system-ui';
@@ -58,6 +84,6 @@ const DiamondOutCalls = (() => {
   }
 
   const text = call => call.label + ' · 第 ' + call.number + ' 出局';
-  return { plan, draw, text };
+  return { plan, draw, text, runnerOut, runnerProgress, receiveTime };
 })();
 if (typeof module !== 'undefined') module.exports = DiamondOutCalls;

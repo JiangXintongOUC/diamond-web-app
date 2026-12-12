@@ -26,6 +26,8 @@ const DiamondMatchNarration = (() => {
       observation: '第三好球落地，捕手正准备捡球。打者还可能安全到一垒。',
       context: '球仍是活球，打者是否增加一个出局取决于接下来的一垒处理。', phase: 'loosePitch'
     };
+    if (state.running?.phase === 'readPitch') return { opening, observation: decision.title,
+      context: '投球已计入球数。接下来选择回垒，或趁捕手持球时冒险冲下一垒。', phase: 'catcherReady' };
     if (state.running) {
       const { base, phase } = state.running;
       const observation = phase === 'lead'
@@ -232,6 +234,7 @@ const DiamondMatchNarration = (() => {
     breakNext: ['试图绕过夹杀路线，直接冲下一垒。', '守备员仍持球时冒险前冲，容易被触杀。'],
     closeGap: ['让持球者逼近跑者，再把握触杀时机。', '交接过早会让跑者多出折返空间。'],
     throwEarly: ['提前把球送到跑者准备冲向的垒。', '原垒空出来时，跑者可能利用传球时间折返。'],
+    holdLead: ['保持当前离垒距离，等投手先动作。', '投球后决定回垒或盗垒，牵制后决定如何应对夹杀。'],
     retreat: ['立刻缩短离垒距离。', '守备必须持球触到你才能拿出局。'],
     stayOff: ['保留下一球的启动距离。', '捕手此时可以回传一垒。'],
     snapThrow: ['趁跑者离垒迅速把球送到一垒。', '跑者先回垒时仍安全。'],

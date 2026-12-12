@@ -22,7 +22,7 @@ const DiamondMatchSave = (() => {
       between(state.battingOrder?.home, 1, 9) && between(state.battingOrder?.away, 1, 9) &&
       (state.count === null || (between(state.count?.balls, 0, 3) && between(state.count?.strikes, 0, 2))) &&
       (state.playerBase === null || between(state.playerBase, 1, 3)) &&
-      (state.running === null || (between(state.running?.base, 1, 3) && ['lead', 'rundown'].includes(state.running?.phase))) &&
+      (state.running === null || (between(state.running?.base, 1, 3) && ['lead', 'rundown', 'readPitch'].includes(state.running?.phase))) &&
       isPitchFollowup(state.pitchFollowup) &&
       (state.scheduledEvent === null || typeof state.scheduledEvent === 'string'));
   }

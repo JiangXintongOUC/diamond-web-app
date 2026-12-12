@@ -118,9 +118,20 @@ const DiamondQuizAnimation = (() => {
     const beat = steps[completed.length];
     const fraction = timeline - completed.length;
     const runnerRole = scene.role === 'runner';
+    const destination = (step, id, origin) => {
+      const target = points[step?.[id]];
+      if (!target || !step?.out || step[id] !== step.out[0]) return target;
+      const [place, kind] = step.out;
+      const forced = { home: 'R3', second: 'R1', third: 'R2' }[place];
+      const retired = kind === '封杀' ? id === forced : kind === '打者出局' ? id === 'B'
+        : kind === '触杀' && id.startsWith('R') && id !== 'RF';
+      if (!retired) return target;
+      const length = Math.hypot(target[0] - origin[0], target[1] - origin[1]);
+      return mix(origin, target, Math.max(0, 1 - 23 / length));
+    };
     const actors = Object.entries(scene.actors).map(([id, start]) => {
-      const origin = completed.reduce((point, step) => points[step[id]] ?? point, start);
-      const target = points[beat?.[id]];
+      const origin = completed.reduce((point, step) => destination(step, id, point) ?? point, start);
+      const target = destination(beat, id, origin);
       const onBase = /^R[123]$/.test(id);
       const runner = onBase || id === 'B';
       return {

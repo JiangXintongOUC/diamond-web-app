@@ -203,7 +203,7 @@
       return routePoint([basePoints[base], basePoints[base + 1]], .16);
     if (state.running?.base !== base) return point;
     const next = basePoints[(base + 1) % 4];
-    return routePoint([point, next], state.running.phase === 'rundown' ? .48 : .23);
+    return routePoint([point, next], state.running.phase === 'rundown' && !state.running.fixedLead ? .48 : .23);
   }
 
   function runnerLine(state, base, goal) {
@@ -277,7 +277,7 @@
       ball = [heldBall(positions.P), heldBall(positions.P)];
     } else if (story.phase === 'catcherReady') {
       ball = [heldBall(positions.C), heldBall(positions.C)];
-      runners[1] = [runnerPoints[1], runnerSpot(current, 1)];
+      if (current.pitchFollowup?.kind === 'catcherPickoff') runners[1] = [runnerPoints[1], runnerSpot(current, 1)];
     } else if (story.phase === 'loosePitch') {
       ball = [[390, 475], [390, 475]];
       defense.C = [positions.C, [390, 475]];
@@ -349,7 +349,8 @@
       const { base, phase } = story;
       const covering = match.receivingDefender(base);
       defense[covering] = [positions[covering], basePoints[base]];
-      runners[base] = [runnerPoints[base], runnerSpot(current, base)];
+      const lead = runnerSpot(current, base);
+      runners[base] = current.running?.fixedLead ? [lead, lead] : [runnerPoints[base], lead];
       const point = phase === 'rundown' ? basePoints[base] : positions.P;
       ball = [heldBall(point), heldBall(point)];
       if (phase === 'rundown') {
@@ -497,7 +498,7 @@
     ctx.restore();
   }
 
-  function draw(state, result, progress = 0, showBatter = true, origin = state, setup, calls = []) {
+  function draw(state, result, progress = 0, showBatter = true, origin = state, setup, calls = [], plannedCalls = calls) {
     DiamondMatchField.field(ctx, basePoints, state.bases, positions.P);
 
     const offense = match.batting(state) === state.team;
@@ -536,7 +537,7 @@
       } else if (result.path === 'loosePitch') {
         trajectory = [positions.P, basePoints[0], [390, 475]];
         drawRoute(trajectory, 'throw');
-      } else if (result.path === 'looseBall' || result.path === 'catcherPickoff') {
+      } else if (['looseBall', 'catcherPickoff', 'catcherThrow'].includes(result.path)) {
         const start = result.path === 'looseBall' ? [390, 475] : heldBall(positions.C);
         const finish = result.throwers ? basePoints[result.target] : start;
         trajectory = [start, finish];
@@ -637,9 +638,12 @@
       if (batter ? !showBatter : !(state.bases & (1 << (base - 1)))) continue;
       const route = showBatter ? routes[id] : null;
       const point = batter ? runnerPoints[0] : runnerSpot(state, base);
-      const retired = result?.retiredRunner === (batter ? 'B' : base);
-      const runnerLimit = retired ? Math.min(moving, .88) : moving;
-      const runnerProgress = result?.timeline ? timedRunProgress(result, id, progress, runnerLimit) : runnerLimit;
+      const retired = result && DiamondOutCalls.runnerOut(result, plannedCalls, id);
+      const travel = result?.timeline ? timedRunProgress(result, id, progress, moving) : moving;
+      const lastLeg = route && route.slice(-2).map(DiamondMatchField.project);
+      const legLength = lastLeg && Math.hypot(lastLeg[1][0] - lastLeg[0][0], lastLeg[1][1] - lastLeg[0][1]);
+      const runnerProgress = route && result
+        ? DiamondOutCalls.runnerProgress(result, plannedCalls, id, progress, travel, route.length - 1, legLength) : travel;
       const swinging = batter && result?.delivery?.swung && progress >= .32 && progress < .75;
       const sliding = route && !batter && (result?.path === 'steal' || retired) && runnerProgress > .71
         ? Math.min(1, (runnerProgress - .71) / .20) : 0;
@@ -647,7 +651,7 @@
       players.push({ point: route ? routePoint(route, runnerProgress) : point, id: batter ? 'B' : 'R' + id,
         runner: true, selected: offense && active === (batter ? 'B' : 'R' + id),
         phase: swinging ? (progress - .32) / .43 : progress, slide: sliding,
-        pose: swinging ? 'swing' : sliding ? 'slide' : route && runnerProgress < 1 && !(retired && moving >= .88) ? 'run' : 'ready',
+        pose: swinging ? 'swing' : sliding ? 'slide' : route && runnerProgress < 1 && (!retired || progress < retired.time) ? 'run' : 'ready',
         toward: nextPoint, direction: -1 });
     }
     players.sort((a, b) => a.point[1] - b.point[1]);
@@ -670,15 +674,21 @@
           DiamondMatchField.ballAt(ctx, [x, y - lift], lift);
         } else DiamondMatchField.ballAt(ctx, aim);
       } else {
+        const arrival = DiamondOutCalls.receiveTime(plannedCalls, result?.target ?? result?.throwTarget, result?.ballHolder);
+        const flight = Math.min(1, progress / Math.max(.01, arrival));
         const ballProgress = matchedContact || continuedSteal
-          ? (1 + (trajectory.length - 2) * progress) / (trajectory.length - 1) : progress;
+          ? (1 + (trajectory.length - 2) * flight) / (trajectory.length - 1) : flight;
         const segmentCount = trajectory.length - 1;
         const leg = Math.min(segmentCount - 1, Math.floor(ballProgress * segmentCount));
         const amount = ballProgress * segmentCount - leg;
         const batted = leg === 0 && ['ground', 'fly', 'line', 'sacrifice'].includes(contactPath);
         const lift = batted && contactPath === 'ground' ? Math.abs(Math.sin(amount * 5 * Math.PI)) * 8 * (1 - amount)
           : Math.sin(Math.PI * amount) * (batted ? contactPath === 'line' ? 19 : 61 : 11);
-        DiamondMatchField.ball(ctx, routePoint(trajectory, ballProgress), lift);
+        const holder = result?.ballHolder && glove(result.ballHolder);
+        if (holder && !result.throwError && leg === segmentCount - 1 && amount > .75) {
+          const [x, y] = DiamondMatchField.project(routePoint(trajectory, ballProgress));
+          DiamondMatchField.ballAt(ctx, routePoint([[x, y - lift], holder], (amount - .75) * 4));
+        } else DiamondMatchField.ball(ctx, routePoint(trajectory, ballProgress), lift);
       }
     } else if (result?.ballHolder) {
       const holder = players.find(player => player.id === result.ballHolder);
@@ -1094,7 +1104,7 @@
     if (result.timeline) {
       animate(2100, progress => {
         const visible = visibleCalls(progress);
-        draw(current, result, progress, true, current, undefined, visible);
+        draw(current, result, progress, true, current, undefined, visible, calls);
         announceOuts(visible);
         const events = result.timeline.filter(moment => moment.time <= 7 * progress).map(moment => moment.event);
         const last = events.filter(event => event.type !== 'throw').at(-1);
@@ -1121,7 +1131,7 @@
       let lastOuts = 0;
       animate(duration, progress => {
         const visible = visibleCalls(progress);
-        draw(current, result, progress, true, current, undefined, visible);
+        draw(current, result, progress, true, current, undefined, visible, calls);
         if (visible.length === lastOuts) return;
         lastOuts = visible.length;
         const call = visible.at(-1);
